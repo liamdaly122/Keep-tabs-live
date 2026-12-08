@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Keep Tabs Alive</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <header class="bar">
+        <img class="bar__logo" src="icons/icon48.png" width="34" height="34" alt="" />
+        <div class="bar__left">
+          <h1>Keep Tabs Alive</h1>
+          <p class="bar__summary">
+            <span id="summary" role="status" aria-live="polite">Loading…</span>
+            <button id="undo" class="link" type="button" hidden>Undo</button>
+          </p>
+        </div>
+        <nav class="bar__nav" aria-label="Pages">
+          <button id="nav-activity" class="icon-btn" type="button" data-view="activity" title="Recent activity" aria-label="Recent activity" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><polyline points="12 6.5 12 12 15.8 14" /></svg>
+            <span class="icon-btn__dot" id="activity-dot" hidden></span>
+          </button>
+          <button id="nav-settings" class="icon-btn" type="button" data-view="settings" title="Settings" aria-label="Settings" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z" /></svg>
+          </button>
+        </nav>
+        <label class="switch" title="Turn the whole thing on or off">
+          <input type="checkbox" id="master" />
+          <span class="switch__track"><span class="switch__thumb"></span></span>
+          <span class="switch__label" id="master-label">Off</span>
+        </label>
+      </header>
+
+      <div id="view-main" class="view">
+      <section class="stats" aria-label="Overview">
+        <div class="stat stat--ok">
+          <span class="stat__num" id="stat-live">0</span>
+          <span class="stat__label">Live</span>
+        </div>
+        <div class="stat stat--warn" id="stat-trouble-box">
+          <span class="stat__num" id="stat-trouble">0</span>
+          <span class="stat__label">Need attention</span>
+        </div>
+        <div class="stat">
+          <span class="stat__num" id="stat-next">–</span>
+          <span class="stat__label">Next ping</span>
+        </div>
+      </section>
+
+      <section class="panel panel--add">
+        <div class="row">
+          <input id="url" type="text" placeholder="Add a site: example.com" aria-label="Site address" autocomplete="off" spellcheck="false" />
+          <select id="interval" title="How often to ping sites you add from now on" aria-label="Interval for new sites"></select>
+          <button id="add" class="btn btn--primary" type="button" title="Add this address">Add</button>
+        </div>
+        <div class="quick">
+          <button id="add-current" class="quick__btn" type="button" title="Add the page you are looking at right now">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M3 18V8a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><line x1="12" y1="12" x2="12" y2="17" /><line x1="9.5" y1="14.5" x2="14.5" y2="14.5" /></svg>
+            <span><strong>This tab</strong><small>Add the page you are on</small></span>
+          </button>
+          <button id="add-all" class="quick__btn" type="button" title="Add every http and https tab in the current window">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><rect x="3" y="8" width="14" height="12" rx="2" /><path d="M7 8V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-2" /><line x1="10" y1="11.5" x2="10" y2="16.5" /><line x1="7.5" y1="14" x2="12.5" y2="14" /></svg>
+            <span><strong>All tabs</strong><small>Everything in this window</small></span>
+          </button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel__head">
+          <h2>Watching <span id="count" class="pill">0</span></h2>
+          <button id="ping-all" class="btn btn--ghost btn--tiny" type="button" title="Ping every site that is switched on, right now">Ping all now</button>
+        </div>
+        <ul id="sites" class="sites"></ul>
+        <div id="empty" class="empty" hidden>
+          <img src="icons/icon48.png" width="40" height="40" alt="" />
+          <p><strong>Nothing to keep alive yet</strong></p>
+          <p>Type an address above, or press <strong>This tab</strong> while you are looking at the site.</p>
+        </div>
+      </section>
+
+      </div>
+
+      <section id="view-settings" class="view view--page" aria-labelledby="settings-title" hidden>
+        <div class="subhead">
+          <button class="icon-btn" type="button" data-view="main" title="Back to your sites" aria-label="Back to your sites">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+          </button>
+          <h2 id="settings-title">Settings</h2>
+        </div>
+        <div class="panel settings">
+        <label class="check">
+          <input type="checkbox" id="auto-open" />
+          <span>Reopen a site's tab if it gets closed</span>
+        </label>
+        <label class="field">
+          <span>Open kept tabs</span>
+          <select id="tab-style">
+            <option value="group">in a "Keep Alive" group</option>
+            <option value="pin">as pinned tabs</option>
+            <option value="plain">as ordinary tabs</option>
+          </select>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="silent-audio" />
+          <span>Play silent audio so Chrome does not throttle or discard the tab</span>
+        </label>
+        <label class="check">
+          <input type="checkbox" id="notify" />
+          <span>Notify me when a site looks signed out or stops answering</span>
+        </label>
+        </div>
+        <div class="panel backup">
+          <h3>Your list</h3>
+          <p>Save your sites to a file, or load a saved file on another machine. Loading adds to the list and skips sites that are already on it.</p>
+          <div class="backup__actions">
+            <button id="export" class="btn" type="button" title="Save your list to a JSON file">Export list</button>
+            <button id="import" class="btn" type="button" title="Load a list saved with Export">Import list</button>
+            <input id="import-file" type="file" accept="application/json,.json" hidden />
+          </div>
+        </div>
+        <div class="panel about">
+          <span id="next"></span>
+          <a href="#" id="manage">Open in Chrome's extension settings</a>
+        </div>
+      </section>
+
+      <section id="view-activity" class="view view--page" aria-labelledby="activity-title" hidden>
+        <div class="subhead">
+          <button class="icon-btn" type="button" data-view="main" title="Back to your sites" aria-label="Back to your sites">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><line x1="19" y1="12" x2="5" y2="12" /><polyline points="12 19 5 12 12 5" /></svg>
+          </button>
+          <h2 id="activity-title">Recent activity</h2>
+          <button id="clear-log" class="btn btn--ghost btn--tiny" type="button">Clear</button>
+        </div>
+        <div class="panel panel--log">
+          <ul id="log" class="log"></ul>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

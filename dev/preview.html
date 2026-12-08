@@ -1,0 +1,131 @@
+﻿<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>Keep Tabs Alive - UI preview (no extension needed)</title>
+    <!-- everything resolves as it would inside the extension -->
+    <base href="../KeepTabsAlive/" />
+    <link rel="stylesheet" href="popup.css" />
+    <style>
+      .devbar {
+        font: 12px system-ui, sans-serif;
+        background: #0e0c0c;
+        color: #fff;
+        padding: 6px 16px;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <p class="devbar" id="devbar">UI preview only. Data is fake. The real panel is the one that opens when you click the extension icon.</p>
+    <div id="mount"></div>
+
+    <script type="module">
+      /* Loads the real popup.html and popup.js against a stand-in for the Chrome
+         extension APIs, so the panel can be laid out and styled in any browser.
+         Browsers will not load modules from file://, so serve the folder first:
+         run dev\Serve-Preview.cmd and open the address it prints. */
+
+      const now = Date.now();
+      const site = (id, host, extra) =>
+        Object.assign(
+          { id, url: `https://${host}/`, name: host, mode: "origin", interval: 120, enabled: true, pingUrl: "", pingMethod: "GET" },
+          extra
+        );
+
+      const store = {
+        local: {
+          ktap: {
+            enabled: true,
+            autoOpen: true,
+            defaultInterval: 120,
+            silentAudio: true,
+            notify: true,
+            groupTabs: true,
+            pinTabs: false,
+            sites: [
+              site("a1", "intranet.leeds.ac.uk", { name: "Staff intranet" }),
+              site("a2", "minerva.leeds.ac.uk", { name: "Minerva", interval: 300, reload: 60 }),
+              site("a3", "europa.eu", { interval: 600 }),
+              site("a4", "admin.example.com", { url: "https://admin.example.com/console", mode: "prefix", interval: 3600, enabled: false }),
+              site("a5", "new.example.org")
+            ]
+          }
+        },
+        session: {
+          ktapTimes: {
+            a1: { at: now - 40000, status: "ok", ms: 120, http: 200, where: "tab", pings: 42 },
+            a2: { at: now - 90000, status: "warn", error: "redirected to login.microsoftonline.com", http: 200, where: "tab", pings: 12 },
+            a3: { at: now - 300000, status: "error", error: "Failed to fetch", fails: 4, pings: 9 }
+          },
+          ktapLog: [
+            { t: now - 40000, type: "ping", host: "Staff intranet", ok: true, ms: 120, http: 200, where: "tab" },
+            { t: now - 90000, type: "ping", host: "Minerva", ok: false, warn: true, error: "redirected to login.microsoftonline.com" },
+            { t: now - 200000, type: "memory", host: "Staff intranet", ok: true, detail: "revived a discarded tab" },
+            { t: now - 300000, type: "ping", host: "europa.eu", ok: false, error: "Failed to fetch" },
+            { t: now - 420000, type: "open", host: "Minerva", ok: true, detail: "reopened its tab" }
+          ]
+        }
+      };
+
+      /* preview.html?empty shows the panel as it is on first install */
+      if (new URLSearchParams(location.search).has("empty")) {
+        store.local.ktap.sites = [];
+        store.session = { ktapTimes: {}, ktapLog: [] };
+      }
+
+      const listeners = [];
+      const changed = (area, keys) => listeners.forEach((fn) => fn(Object.fromEntries(keys.map((k) => [k, {}])), area));
+      const area = (name) => ({
+        get: async (keys) => {
+          const out = {};
+          for (const key of [].concat(keys)) if (key in store[name]) out[key] = structuredClone(store[name][key]);
+          return out;
+        },
+        set: async (obj) => {
+          Object.assign(store[name], structuredClone(obj));
+          changed(name, Object.keys(obj));
+        }
+      });
+
+      const fakeTabs = [
+        { id: 1, url: "https://intranet.leeds.ac.uk/", title: "Staff intranet" },
+        { id: 2, url: "https://intranet.leeds.ac.uk/staff", title: "Staff" },
+        { id: 3, url: "https://europa.eu/", title: "Europa" }
+      ];
+
+      window.chrome = {
+        storage: { local: area("local"), session: area("session"), onChanged: { addListener: (fn) => listeners.push(fn) } },
+        tabs: {
+          query: async (q) => (q && q.active ? [{ id: 9, url: "https://library.leeds.ac.uk/", title: "Library" }] : fakeTabs),
+          create: async () => ({ id: 10 })
+        },
+        runtime: {
+          id: "preview",
+          getManifest: () => ({ version: "preview" }),
+          sendMessage: async (message) => {
+            if (message.type === "ktap-ping-site") {
+              await new Promise((resolve) => setTimeout(resolve, 400));
+              const times = store.session.ktapTimes;
+              times[message.siteId] = { at: Date.now(), status: "ok", ms: 88, http: 200, where: "tab" };
+              changed("session", ["ktapTimes"]);
+              return { ok: true, status: 200, where: "tab", verdict: "ok" };
+            }
+            return { ok: true, added: 0 };
+          }
+        }
+      };
+
+      try {
+        const html = await (await fetch("popup.html")).text();
+        const doc = new DOMParser().parseFromString(html, "text/html");
+        doc.querySelectorAll("script").forEach((node) => node.remove());
+        document.getElementById("mount").replaceChildren(...Array.from(doc.body.childNodes).map((n) => document.importNode(n, true)));
+        await import(new URL("popup.js", document.baseURI).href);
+      } catch (error) {
+        document.getElementById("devbar").textContent =
+          "The preview needs a local web server. Run dev\\Serve-Preview.cmd and open the address it prints. (" + error.message + ")";
+      }
+    </script>
+  </body>
+</html>

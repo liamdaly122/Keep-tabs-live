@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="utf-8" />
+    <title>Keep Tabs Alive - tests</title>
+    <style>
+      body {
+        font: 14px/1.45 "Segoe UI", system-ui, sans-serif;
+        max-width: 860px;
+        margin: 24px auto;
+        padding: 0 16px;
+        color: #1c1d1f;
+        background: #fff;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 11px;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #605e5a;
+        margin: 22px 0 6px;
+      }
+      #total {
+        font-weight: 700;
+        margin: 0 0 8px;
+      }
+      .t {
+        padding: 3px 0 3px 22px;
+        position: relative;
+        color: #605e5a;
+      }
+      .t::before {
+        content: "…";
+        position: absolute;
+        left: 2px;
+      }
+      .t.pass {
+        color: #1c1d1f;
+      }
+      .t.pass::before {
+        content: "✓";
+        color: #00856a;
+      }
+      .t.fail::before {
+        content: "✗";
+        color: #c4321a;
+      }
+      .pass {
+        color: #00856a;
+      }
+      .fail {
+        color: #c4321a;
+      }
+      pre {
+        margin: 2px 0 6px;
+        white-space: pre-wrap;
+        font-size: 12px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Keep Tabs Alive tests</h1>
+    <p id="total">Running…</p>
+    <div id="out"></div>
+    <script type="module" src="tests.js"></script>
+  </body>
+</html>
